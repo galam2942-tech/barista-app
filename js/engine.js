@@ -26,6 +26,17 @@ const CAMS = {
   pour:     [4000, 0, 1600, 900],          // 6. 푸어링
   judge:    [2000, 0, 1600, 900],          // 7. 심사위원
 };
+// 사용 기록을 보낼 선생님 구글 설문지 (비워 두면 아무것도 보내지 않음)
+//   url  = https://docs.google.com/forms/d/e/....../formResponse
+//   나머지 = 각 질문의 entry 번호 (예: 'entry.123456789')
+const LOG_FORM = {
+  url: 'https://docs.google.com/forms/d/e/1FAIpQLSflT1uXc77amDZSRAk72DuN2XpfwnsvNeOZXe4LRujPpaG-9w/formResponse',
+  school: 'entry.153273048',    // 학교
+  nick: 'entry.224710908',      // 닉네임
+  course: 'entry.2142997932',   // 과정 (준비/시연/정리)
+  status: 'entry.228211350',    // 상태 (시작/완료)
+};
+
 const CAM_MS = 380;            // 장면 전환 시간 (0.4초 이내)
 const SHOT_LINE = 0.68;        // 샷글라스 하얀 선 높이
 const PRAISE = ['좋아요!', '잘했어요!', '최고예요!', '멋져요!', '맞아요!'];
@@ -51,7 +62,7 @@ const TEST = HASH.includes('autotest');
 
 /* ---------- 3. 저장 (그 기기 안에만, 실패해도 동작) ---------- */
 const STORE_KEY = 'barista2-sim-v2';
-const DEFAULTS = { text: true, rate: 'normal', hint: '5', wait: 'real', esp: 'detail', name: '', number: '' };
+const DEFAULTS = { text: true, rate: 'normal', hint: '5', wait: 'real', esp: 'detail', name: '', number: '', school: '', nick: '' };
 const S = { settings: { ...DEFAULTS }, records: { prep: 0, demo: 0, clean: 0 } };
 function loadStore() {
   try {
@@ -1184,6 +1195,18 @@ async function runStep(step, run) {
   const ms = typeof step.missions === 'function' ? step.missions() : step.missions;
   for (const m of ms) { if (run !== RUN) return; await runMission(m, step); }
 }
+// 사용 기록 보내기 (학교 · 닉네임 · 과정 · 시작/완료). 실패해도 앱은 그대로 진행
+function logEvent(cid, status) {
+  if (TEST || !LOG_FORM.url || !COURSES[cid]) return;
+  try {
+    const body = new URLSearchParams();
+    body.append(LOG_FORM.school, cfg().school || '(미입력)');
+    body.append(LOG_FORM.nick, cfg().nick || '(미입력)');
+    body.append(LOG_FORM.course, COURSES[cid].name);
+    body.append(LOG_FORM.status, status);
+    fetch(LOG_FORM.url, { method: 'POST', mode: 'no-cors', body, keepalive: true }).catch(() => { });
+  } catch (e) { }
+}
 function preChain(cid) { const c = COURSES[cid]; return c && c.pre ? [...preChain(c.pre), c.pre] : []; }
 async function playCourse(cid, from = 0) {
   const course = COURSES[cid];
@@ -1191,6 +1214,7 @@ async function playCourse(cid, from = 0) {
   killCurrent();
   const run = RUN;
   CID = cid; STEP = from;
+  if (from === 0) logEvent(cid, '시작');
   document.documentElement.style.setProperty('--cc', course.color);
   showScreen('play'); layout(); buildTop(); updateTop();
   initWorld();
@@ -1227,6 +1251,7 @@ function starDrop() {
 function finishCourse(cid) {
   const course = COURSES[cid];
   S.records[cid] = (S.records[cid] || 0) + 1; saveStore();
+  logEvent(cid, '완료');
   showScreen('celebrate');
   const big = $('#celebrate .big');
   big.innerHTML = `<circle r="150" fill="#fff" opacity=".35"/>
@@ -1299,6 +1324,11 @@ function updateTop() {
   $('#stepLabel').textContent = `${c.name} ${STEP + 1}/${c.steps.length} · ${st.name}`;
   $('#badge').innerHTML = st.badge ? badgeSVG(st.badge) : '';
 }
+function openProfile() {
+  $('#pSchool').value = cfg().school; $('#pNick').value = cfg().nick;
+  $('#pNote').textContent = LOG_FORM.url ? '학교와 닉네임은 선생님께 사용 기록으로 전달돼요.' : '';
+  showScreen('profile');
+}
 function goHome() { killCurrent(); CID = null; buildHome(); showScreen('home'); }
 
 const SET_SCHEMA = [
@@ -1314,14 +1344,20 @@ function openSettings() {
   SET_SCHEMA.forEach(r => {
     h += `<div class="srow"><div class="lab">${r.label}</div>` + r.opts.map(([v, t]) => `<button class="opt${cfg()[r.k] === v ? ' on' : ''}" data-k="${r.k}" data-v='${JSON.stringify(v)}'>${t}</button>`).join('') + `</div>`;
   });
-  h += `<div class="srow"><div class="lab">학생 이름</div><input id="inName" maxlength="20"></div>
+  h += `<div class="srow"><div class="lab">학교</div><input id="inSchool" maxlength="30"></div>
+    <div class="srow"><div class="lab">닉네임</div><input id="inNick" maxlength="20"></div>
+    <div class="srow"><span class="note">${LOG_FORM.url ? '학교·닉네임과 과정 시작/완료 기록은 선생님의 구글 설문지로 전송돼요.' : '사용 기록 전송이 아직 설정되지 않았어요 (이 기기에만 저장).'}</span></div>
+    <div class="srow"><div class="lab">학생 이름</div><input id="inName" maxlength="20"></div>
     <div class="srow"><div class="lab">수험번호</div><input id="inNum" maxlength="10" inputmode="numeric"></div>
-    <div class="srow"><span class="note">이름과 수험번호는 이 기기 안에만 저장되고 어디에도 전송되지 않아요.</span></div>
+    <div class="srow"><span class="note">학생 이름과 수험번호(자기소개 멘트용)는 이 기기 안에만 저장되고 어디에도 전송되지 않아요.</span></div>
     <div class="srow"><div class="lab">기록</div><span>준비 ${S.records.prep}회 · 시연 ${S.records.demo}회 · 정리 ${S.records.clean}회</span><button class="opt danger" id="resetRec">기록 초기화</button></div>
     <div class="srow"><div class="lab">음성</div><span class="note">${TTS.ok ? (TTS.voice ? '한국어 음성 사용 가능' : '음성 가능 (한국어 음성이 없으면 기기 설정에서 추가)') : '이 기기는 음성을 지원하지 않아요 (효과음만)'}</span></div>
     <button class="sclose" id="setClose">닫기</button>`;
   P.innerHTML = h;
   $('#inName').value = cfg().name; $('#inNum').value = cfg().number;
+  $('#inSchool').value = cfg().school; $('#inNick').value = cfg().nick;
+  $('#inSchool').oninput = e => { cfg().school = e.target.value.trim(); saveStore(); };
+  $('#inNick').oninput = e => { cfg().nick = e.target.value.trim(); saveStore(); };
   P.querySelectorAll('.opt[data-k]').forEach(b => b.onclick = () => {
     cfg()[b.dataset.k] = JSON.parse(b.dataset.v); saveStore(); applySettings();
     P.querySelectorAll(`.opt[data-k="${b.dataset.k}"]`).forEach(x => x.classList.toggle('on', x === b));
@@ -1385,8 +1421,18 @@ function boot() {
   $('#startBtn').onclick = once(() => {
     unlockMedia();
     try { if (TTS.ok) { speechSynthesis.getVoices(); setTimeout(pickVoice, 300); } } catch (e) { }
-    SND.pop(); buildHome(); showScreen('home');
+    SND.pop(); openProfile();
   });
+  // 누가 하나요? (매번 확인, 지난번 값이 미리 채워져 있음)
+  $('#pOk').innerHTML = ICON.check;
+  $('#pOk').onclick = once(() => {
+    const sc = $('#pSchool'), nk = $('#pNick');
+    let ok = true;
+    [sc, nk].forEach(i => { i.classList.remove('bad'); if (!i.value.trim()) { void i.offsetWidth; i.classList.add('bad'); ok = false; } });
+    if (!ok) { SND.err(); return; }
+    cfg().school = sc.value.trim(); cfg().nick = nk.value.trim(); saveStore();
+    SND.pop(); buildHome(); showScreen('home');
+  }, 400);
   // 톱니: 2초 길게 눌러야 열림
   const gear = $('#gear'); gear.innerHTML = ICON.gear;
   let gearT = null;
