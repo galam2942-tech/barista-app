@@ -9,9 +9,9 @@
 // 행주 배치 위치 : x, y = 행주가 놓이는 바닥면 가운데 (장면 좌표 1600×900)
 const TOWEL_POSITIONS = {
   steamPlate: { x: 700,  y: 606, name: '머신 왼쪽 앞 상판 (흰 접시 + 스팀행주)' },  // 1. 흰색 젖은 행주 1
-  warmer:     { x: 1368, y: 94,  name: '머신 워머 오른쪽' },                       // 2. 갈색 마른 행주
-  front1:     { x: 1215, y: 612, name: '드립트레이 아래 오른쪽' },                  // 3. 갈색 젖은 행주 1
-  front2:     { x: 1372, y: 612, name: '3번 행주 바로 옆' },                        // 4. 갈색 젖은 행주 2
+  warmer:     { x: 1368, y: 94,  name: '머신 워머 오른쪽' },                       // 2. 갈색 마른 행주 1
+  front1:     { x: 1215, y: 612, name: '드립트레이 아래 오른쪽' },                  // 3. 갈색 젖은 행주
+  front2:     { x: 1372, y: 612, name: '3번 행주 바로 옆' },                        // 4. 갈색 마른 행주 2
   prepPlate:  { x: 1480, y: 784, name: '작업대 흰 접시 (제자리)' },                  // 5. 흰색 젖은 행주 2
 };
 
@@ -1139,7 +1139,7 @@ function initWorld() {
   link('tW1', ['plate1']);
   add('tD', 'towel', 258, 772, { c: 'b', wet: false });
   add('tB1', 'towel', 400, 772, { c: 'b', wet: true });
-  add('tB2', 'towel', 330, 878, { c: 'b', wet: true });
+  add('tB2', 'towel', 330, 878, { c: 'b', wet: false });   // 갈색 마른 행주 2 (드립트레이 앞)
   // 작업대 흰 접시 + 흰 젖은 행주2 (제자리)
   add('plate2', 'plate', T.prepPlate.x, T.prepPlate.y + 8, { s: 'L' });
   add('tW2', 'towel', T.prepPlate.x, T.prepPlate.y, { c: 'w', wet: true });
@@ -1148,7 +1148,7 @@ function initWorld() {
   add('cap2', 'cup', SPOTS.warm2.x, 92, { t: 'cap' });
   add('esp', 'cup', SPOTS.warm3.x, 92, { t: 'esp' });
   add('shot', 'cup', SPOTS.warm4.x, 92, { t: 'shot' });
-  add('p1', 'pitcher', SPOTS.warmP.x, 92, { flip: true });
+  add('p1', 'pitcher', SPOTS.pRest.x, SPOTS.pRest.y, {});   // 스팀피처 2개 모두 처음부터 작업대에
   add('xs1', 'cup', SPOTS.warmX1.x, 92, { t: 'shot' });   // 예비샷용 샷글라스 2개
   add('xs2', 'cup', SPOTS.warmX2.x, 92, { t: 'shot' });
   // 작업대

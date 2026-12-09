@@ -127,6 +127,8 @@ body.notext .tt{display:none!important}
 .sclose{margin-top:14px;width:100%;padding:14px;font-size:18px;border:none;border-radius:14px;background:#333;color:#fff}
 .danger{border-color:#e74c3c;color:#e74c3c}
 
+/* 제작자 표시 (오른쪽 아래, 회색) */
+#credit{position:fixed;right:12px;bottom:6px;z-index:40;font-size:12px;color:#9a9a9a;pointer-events:none;letter-spacing:.5px}
 /* 돌려 주세요 */
 #rotate{position:fixed;inset:0;background:#2b2724;display:none;z-index:99;align-items:center;justify-content:center}
 #rotate svg{width:60vw;max-width:340px}
@@ -261,6 +263,7 @@ body.notext .tt{display:none!important}
   </div>
 </div>
 
+<div id="credit">제작: 옥정고 특수학급 김가람</div>
 <div id="settings"><div id="setPanel"></div></div>
 <div id="testMsg" class="hidden"></div>
 

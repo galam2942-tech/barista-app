@@ -12,11 +12,12 @@ COURSES.prep = {
     /* 2 */ {
       name: '행주 다섯 장 놓기', cam: 'overview', missions: [
         M.drag('tW1', 'T.steamPlate', '흰 행주를 머신 앞에 놓아요', async id => { unlink(id); I[id].slot = 'steamPlate'; }),
-        M.drag('tD', 'T.warmer', '갈색 마른 행주는 워머 위에', async id => { I[id].slot = 'warmer'; }),
-        M.multi('갈색 젖은 행주를 머신 앞에', [
-          { items: ['tB1', 'tB2'], to: 'T.front1', after: async id => { I[id].slot = 'front1'; } },
-          { items: ['tB1', 'tB2'], to: 'T.front2', after: async id => { I[id].slot = 'front2'; } },
-        ]),
+        // 갈색 마른 행주 2장(tD, tB2)은 서로 바꿔 놓아도 정답
+        M.multi('갈색 마른 행주는 워머 위에', [{ items: ['tD', 'tB2'], to: 'T.warmer', after: async id => { I[id].slot = 'warmer'; } }]),
+        M.multi('갈색 행주를 드립트레이 앞에', [
+          { items: ['tB1'], to: 'T.front1', say: '젖은 갈색 행주를 드립트레이 앞에', after: async id => { I[id].slot = 'front1'; } },
+          { items: ['tD', 'tB2'], to: 'T.front2', say: '마른 갈색 행주를 드립트레이 앞에', after: async id => { I[id].slot = 'front2'; } },
+        ], { start() { this.pairs[1].items = ['tD', 'tB2'].filter(id => !I[id].slot); } }),   // 워머에 이미 놓은 행주는 제외
         M.tap('tW2', '흰 접시 위 행주를 눌러요', async () => { I.tW2.slot = 'prepPlate'; }, { check: true, praise: '행주 다섯 장 완성!' }),
       ]
     },
@@ -34,7 +35,7 @@ COURSES.prep = {
     /* 4 */ {
       name: '잔 내리기 · 온수 받기', cam: 'overview', missions: [
         M.multi('잔을 작업대로 내려요', ['tbl1', 'tbl2', 'tbl3', 'tbl4'].map(s => ({ items: CUPS, to: s }))),
-        M.drag('p1', 'hotOut', '피처를 온수구 아래에', async id => setP(id, { flip: false }), { cam: 'machine' }),
+        M.drag('p1', 'hotOut', '피처를 온수구 아래에', null, { cam: 'overview' }),
         M.tap('hotBtn', '온수 버튼을 눌러요', async () => FX.startHotWater(), { cam: 'machine' }),
         M.wait({ job: 'fill', cam: 'machine', say: '물이 차요. 기다려요' }),
       ]
